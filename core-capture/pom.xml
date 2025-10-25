@@ -17,88 +17,81 @@
     <packaging>jar</packaging>
 
     <dependencies>
+        <!-- JavaFX -->
         <dependency>
             <groupId>org.openjfx</groupId>
             <artifactId>javafx-controls</artifactId>
-            <version>${javafx.version}</version>
-            <classifier>win</classifier>
         </dependency>
         <dependency>
             <groupId>org.openjfx</groupId>
             <artifactId>javafx-fxml</artifactId>
-            <version>${javafx.version}</version>
-            <classifier>win</classifier>
         </dependency>
+
+        <!-- Core packet capture -->
         <dependency>
             <groupId>org.pcap4j</groupId>
             <artifactId>pcap4j-core</artifactId>
-            <version>1.8.1</version>
         </dependency>
         <dependency>
             <groupId>org.pcap4j</groupId>
             <artifactId>pcap4j-packetfactory-static</artifactId>
-            <version>1.8.1</version>
         </dependency>
+
+        <!-- Env management -->
         <dependency>
             <groupId>io.github.cdimascio</groupId>
             <artifactId>dotenv-java</artifactId>
             <version>3.2.0</version>
         </dependency>
 
-        <!-- OkHttp for HTTP calls to Hugging Face -->
+        <!-- HTTP + JSON -->
         <dependency>
             <groupId>com.squareup.okhttp3</groupId>
             <artifactId>okhttp</artifactId>
             <version>4.11.0</version>
         </dependency>
-
-        <!-- Jackson for JSON serialization/deserialization -->
         <dependency>
             <groupId>com.fasterxml.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>
-            <version>2.15.2</version>
+            <version>2.17.2</version>
         </dependency>
-    
         <dependency>
             <groupId>com.google.code.gson</groupId>
             <artifactId>gson</artifactId>
-            <version>2.8.9</version>
+            <version>2.11.0</version>
         </dependency>
-        <dependency>
-            <groupId>io.github.cdimascio</groupId>
-            <artifactId>dotenv-java</artifactId>
-            <version>3.2.0</version> 
-        </dependency>
+
+        <!-- Markdown rendering -->
         <dependency>
             <groupId>com.sandec</groupId>
             <artifactId>mdfx</artifactId>
             <version>0.2.12</version>
         </dependency>
-    
-      <dependency>
-        <groupId>me.goudham</groupId>
-        <artifactId>MyClipboard</artifactId>
-        <version>0.3.1</version>
-      </dependency>
+
+        <!-- Clipboard utilities -->
+        <dependency>
+            <groupId>me.goudham</groupId>
+            <artifactId>MyClipboard</artifactId>
+            <version>0.3.1</version>
+        </dependency>
     </dependencies>
 
     <build>
         <plugins>
+            <!-- JavaFX Runner -->
             <plugin>
                 <groupId>org.openjfx</groupId>
                 <artifactId>javafx-maven-plugin</artifactId>
                 <version>0.0.8</version>
                 <configuration>
                     <mainClass>com.wirecat.core_capture.WireCatApp</mainClass>
-                    <options>
-                        <option>--module-path</option>
-                        <option>${path.to.fx}</option>
-                        <option>--add-modules</option>
-                        <option>javafx.controls,javafx.fxml</option>
-                    </options>
+                    <launcher>WireCat</launcher>
+                    <jlinkZipName>WireCatRuntime</jlinkZipName>
+                    <stripNativeCommands>true</stripNativeCommands>
                 </configuration>
             </plugin>
 
+            <!-- Compiler -->
             <plugin>
                 <artifactId>maven-compiler-plugin</artifactId>
                 <version>3.11.0</version>
