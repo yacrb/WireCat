@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="660" viewBox="0 0 1120 660" role="img" aria-labelledby="title desc">
+<title id="title">WireCat local capture and external analysis</title><desc id="desc">A native interface feeds Pcap4J capture, a model queue and the JavaFX inspector. Export remains local. Gemini receives a selected packet only when enabled and confirmed.</desc>
+<defs><marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0 0 9 4.5 0 9Z" fill="#217e69"/></marker></defs>
+<rect width="1120" height="660" rx="24" fill="#f5faf8"/>
+<g font-family="Arial, sans-serif">
+<text x="40" y="54" font-size="30" font-weight="700" fill="#163c32">WireCat · capture stays local by default</text>
+<text x="40" y="87" font-size="18" fill="#5e786e">Native capture, JavaFX inspection and an explicit external-disclosure boundary.</text>
+<rect x="35" y="120" width="1050" height="245" rx="18" fill="#e5f1eb"/>
+<text x="55" y="154" font-size="19" font-weight="700" fill="#217e69">LOCAL MACHINE</text>
+<rect x="55" y="180" width="280" height="150" rx="12" fill="#fff" stroke="#bfd5c9"/>
+<rect x="420" y="180" width="280" height="150" rx="12" fill="#fff" stroke="#bfd5c9"/>
+<rect x="785" y="180" width="280" height="150" rx="12" fill="#fff" stroke="#bfd5c9"/>
+<path fill="none" d="M335 255H415" stroke="#217e69" stroke-width="2.5" marker-end="url(#arrow)"/>
+<path fill="none" d="M700 255H780" stroke="#217e69" stroke-width="2.5" marker-end="url(#arrow)"/>
+<text x="75" y="219" font-size="22" font-weight="700" fill="#163c32">Network interface</text>
+<text x="75" y="251" font-size="17" fill="#5e786e">Native libpcap / Npcap</text>
+<text x="75" y="281" font-size="17" fill="#5e786e">BPF filter + packet limit</text>
+<text x="440" y="219" font-size="22" font-weight="700" fill="#163c32">CaptureService</text>
+<text x="440" y="251" font-size="17" fill="#5e786e">PacketModel → render queue</text>
+<text x="440" y="281" font-size="17" fill="#5e786e">Stable ID and timestamp</text>
+<text x="805" y="219" font-size="22" font-weight="700" fill="#163c32">JavaFX inspection</text>
+<text x="805" y="251" font-size="17" fill="#5e786e">Table, details, conversations</text>
+<text x="805" y="281" font-size="17" fill="#5e786e">Local PCAP / CSV export</text>
+<path fill="none" d="M925 330V392H380V415" stroke="#217e69" stroke-width="2.5" stroke-dasharray="6 6" marker-end="url(#arrow)"/>
+<rect x="55" y="420" width="650" height="125" rx="14" fill="#fff" stroke="#bfd5c9"/>
+<rect x="785" y="420" width="280" height="125" rx="14" fill="#fff0df" stroke="#e8c698"/>
+<path fill="none" d="M710 480H780" stroke="#217e69" stroke-width="2.5" marker-end="url(#arrow)"/>
+<text x="75" y="458" font-size="22" font-weight="700" fill="#163c32">Selected-packet action</text>
+<text x="75" y="491" font-size="18" fill="#5e786e">Enable in configuration + confirm in the UI</text>
+<text x="75" y="520" font-size="17" fill="#5e786e">Addresses, ports, metadata and a short hex prefix may leave the machine.</text>
+<text x="805" y="458" font-size="22" font-weight="700" fill="#805015">Google Gemini API</text>
+<text x="805" y="491" font-size="17" fill="#805015">API key in request header</text>
+<text x="805" y="520" font-size="17" fill="#805015">30-second request timeout</text>
+<text x="40" y="606" font-size="18" font-weight="700" fill="#163c32">No automatic provider call occurs in the capture callback.</text>
+<text x="40" y="635" font-size="17" fill="#5e786e">Unit tests verify packet identity/time and refusal of external analysis in the default configuration.</text>
+</g></svg>

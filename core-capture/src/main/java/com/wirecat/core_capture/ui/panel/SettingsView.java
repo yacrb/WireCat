@@ -27,7 +27,7 @@ public class SettingsView {
     private static List<PcapNetworkInterface> fetchInterfaces() {
         try {
             return Pcaps.findAllDevs();
-        } catch (Exception e) {
+        } catch (Exception | LinkageError e) {
             return List.of();
         }
     }
@@ -36,7 +36,7 @@ public class SettingsView {
         stage.setTitle("WireCat – Settings");
 
         // HEADER
-        Label header = new Label("Settings");
+        Label header = new Label("Capture settings");
         header.getStyleClass().add("header-label");
 
         // --- INTERFACE PICKER ---
@@ -54,7 +54,7 @@ public class SettingsView {
                         .collect(Collectors.toList())
         );
         if (ifaceOptions.isEmpty()) {
-            ifaceOptions.add("❌ No interfaces detected");
+            ifaceOptions.add("No interfaces detected");
             ifaceCombo.setDisable(true);
         }
         ifaceCombo.setItems(ifaceOptions);
@@ -62,7 +62,7 @@ public class SettingsView {
         ifaceCombo.setTooltip(new Tooltip("Select the network interface to capture from."));
 
         // --- BPF FILTER ---
-        Label filterLabel = new Label("BPF Filter (optional):");
+        Label filterLabel = new Label("BPF filter:");
         TextField filterField = new TextField();
         filterField.setPromptText("e.g., tcp port 80");
         filterField.setTooltip(new Tooltip("Use Berkeley Packet Filter syntax, e.g., \"ip and tcp\"."));
@@ -81,23 +81,21 @@ public class SettingsView {
         // --- BUTTONS ---
         Button startBtn = new Button("Start Capture");
         startBtn.setDefaultButton(true);
+        startBtn.setDisable(interfaces.isEmpty());
         startBtn.getStyleClass().add("primary-button");
 
         Button cancelBtn = new Button("Cancel");
         cancelBtn.getStyleClass().add("cancel-button");
 
         startBtn.setOnAction(evt -> {
-            String selected = ifaceCombo.getValue();
-            PcapNetworkInterface chosen = interfaces.stream()
-                    .filter(dev -> selected.contains(dev.getName()))
-                    .findFirst().orElse(null);
+            int index = ifaceCombo.getSelectionModel().getSelectedIndex();
+            PcapNetworkInterface chosen = index >= 0 && index < interfaces.size()
+                    ? interfaces.get(index) : null;
             if (chosen == null) {
                 Alert a = new Alert(Alert.AlertType.ERROR, "Unable to resolve selected interface");
                 a.showAndWait();
                 return;
             }
-            // Maybe validate filterField here, show error if invalid
-            captureService.startCapture(chosen.getName(), filterField.getText().trim(), limitSpinner.getValue());
             new MainView(captureService, chosen.getName(), filterField.getText().trim(), limitSpinner.getValue()).show(stage);
         });
 
@@ -116,12 +114,13 @@ public class SettingsView {
 
         ColumnConstraints labelCol = new ColumnConstraints();
         labelCol.setHalignment(HPos.RIGHT);
-        labelCol.setPrefWidth(135);
+        labelCol.setPrefWidth(175);
         ColumnConstraints controlCol = new ColumnConstraints();
         controlCol.setHgrow(Priority.ALWAYS);
         grid.getColumnConstraints().addAll(labelCol, controlCol);
 
         grid.add(header, 0, 0, 2, 1);
+        GridPane.setHalignment(header, HPos.LEFT);
 
         grid.add(ifaceLabel, 0, 1);
         grid.add(ifaceCombo, 1, 1);
@@ -138,9 +137,11 @@ public class SettingsView {
 
         BorderPane root = new BorderPane(grid);
         root.setPadding(new Insets(14));
-        Scene scene = new Scene(root, 500, 320);
+        Scene scene = new Scene(root, 700, 420);
         scene.getStylesheets().add(Objects.requireNonNull(getClass().getResource("/css/components/settings.css")).toExternalForm());
 
+        stage.setMinWidth(650);
+        stage.setMinHeight(400);
         stage.setScene(scene);
         stage.show();
     }

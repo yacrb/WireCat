@@ -22,7 +22,6 @@ import javafx.beans.binding.Bindings;
 import java.io.*;
 import java.util.*;
 import java.util.concurrent.*;
-import com.sandec.mdfx.MarkdownView;
 import javafx.scene.input.ClipboardContent;
 import javafx.scene.input.Clipboard;
 import javafx.geometry.Pos;
@@ -133,6 +132,7 @@ public class MainView {
 
 
     private void startCapture() {
+        if (scheduler != null) scheduler.shutdownNow();
         svc.startCapture(interfaceName, bpfFilter, packetLimit);
         scheduler = Executors.newSingleThreadScheduledExecutor();
         scheduler.scheduleAtFixedRate(this::drainAndRender, 0, 100, TimeUnit.MILLISECONDS);
@@ -269,6 +269,17 @@ public class MainView {
     private void showAIAnalysisDialog() {
         CapturedPacket sel = tablePanel.getTableView().getSelectionModel().getSelectedItem();
         if (sel == null) return;
+        if (!GeminiClient.isEnabled()) {
+            new Alert(Alert.AlertType.INFORMATION,
+                    "External analysis is disabled. Configure WIRECAT_ENABLE_AI, GEMINI_API_KEY and GEMINI_MODEL to enable it.").showAndWait();
+            return;
+        }
+        Alert consent = new Alert(Alert.AlertType.CONFIRMATION,
+                "Send this packet's addresses, ports, protocol, size, risk heuristic and up to 50 hex-dump characters to Google's Gemini API? "
+                        + "Only continue if you are allowed to disclose that traffic.",
+                ButtonType.OK, ButtonType.CANCEL);
+        consent.setHeaderText("External packet analysis");
+        if (consent.showAndWait().orElse(ButtonType.CANCEL) != ButtonType.OK) return;
 
         Dialog<Void> dialog = new Dialog<>();
         dialog.setTitle("WireCat AI Analysis");
@@ -340,7 +351,9 @@ public class MainView {
             catch (Exception ex) { return "❌ Analysis failed: " + ex.getMessage(); }
         }).thenAccept(summary -> Platform.runLater(() -> {
             contentBox.getChildren().clear();
-            MarkdownView mdView = new MarkdownView(summary);
+            TextArea mdView = new TextArea(summary);
+            mdView.setEditable(false);
+            mdView.setWrapText(true);
             mdView.getStyleClass().add("ai-dialog-markdown");
             mdView.setPrefWidth(650);
             mdView.setMinHeight(340);

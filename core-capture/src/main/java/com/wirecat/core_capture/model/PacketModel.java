@@ -29,10 +29,9 @@ public class PacketModel {
     private String httpInfo = null; // 🆕 HTTP metadata
     private String aiExplanation;
 
-    private final int id;  // Add this field
-    private long timestampMs;  // Add this field
+    private final int id;
+    private final long timestampMs;
 
-    // Add these methods
     public int getId() { return id; }
     public long getTimestampMs() { return timestampMs; }
 
@@ -40,13 +39,14 @@ public class PacketModel {
     public void setAiExplanation(String explanation) {
             this.aiExplanation = explanation;
         }
-    
+
     public String getAiExplanation() {
-        return aiExplanation != null ? aiExplanation : "Analyzing...";
+        return aiExplanation != null ? aiExplanation : "Not requested";
     }
     public PacketModel(int no, String time, String src, String dst, String proto,
                        int sp, int dp, int len, String hex, String ascii, double risk, Packet raw) {
         this.id = no;
+        this.no.set(no);
         this.timestampMs = System.currentTimeMillis();
         this.time.set(time);
         this.src.set(src);
@@ -60,7 +60,7 @@ public class PacketModel {
         this.riskScore.set(risk);
         this.raw = raw;
     }
-    
+
     public static PacketModel fromRaw(Packet raw, int idx) {
         String ts = java.time.LocalTime.now()
                 .format(java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss.SSS"));
@@ -183,7 +183,7 @@ public class PacketModel {
     }
 
     public CapturedPacket toPacket() {
-        long tsMs = System.currentTimeMillis();
+        long tsMs = timestampMs;
         Map<String, String> info = new HashMap<>();
         info.put("SrcPort", String.valueOf(getSrcPort()));
         info.put("DstPort", String.valueOf(getDstPort()));

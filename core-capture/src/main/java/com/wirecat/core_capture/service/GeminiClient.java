@@ -1,60 +1,60 @@
 package com.wirecat.core_capture.service;
 
-import java.net.URI;
-import java.net.http.*;
-import java.time.Duration;
-import com.google.gson.*;
+import com.google.gson.Gson;
+import com.google.gson.JsonObject;
 import io.github.cdimascio.dotenv.Dotenv;
 
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
 
-
-public class GeminiClient {
-    private static final Dotenv dotenv = Dotenv.configure().load();
-    private static final String API_KEY = dotenv.get("GEMINI_API_KEY");
+/** Optional, explicitly enabled external analysis of a user-selected packet. */
+public final class GeminiClient {
+    private static final Dotenv ENV = Dotenv.configure().ignoreIfMissing().load();
     private static final HttpClient HTTP = HttpClient.newBuilder()
-            .connectTimeout(Duration.ofSeconds(10))
-            .build();
-    private static final Gson gson = new Gson();
+            .connectTimeout(Duration.ofSeconds(10)).build();
+    private static final Gson JSON = new Gson();
 
-    public static String analyzePacket(String packetData) throws Exception {
-        String prompt = "Explain this network packet in simple terms: " + packetData;
-        String modelEndpoint = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent";
+    private GeminiClient() {}
 
-        JsonObject requestBody = new JsonObject();
-        JsonArray contents = new JsonArray();
-        JsonObject content = new JsonObject();
-        JsonArray parts = new JsonArray();
-        parts.add(new JsonObject());
-        parts.get(0).getAsJsonObject().addProperty("text", prompt);
-        content.add("parts", parts);
-        contents.add(content);
-        requestBody.add("contents", contents);
-
-        // Add generation parameters
-        JsonObject generationConfig = new JsonObject();
-        generationConfig.addProperty("maxOutputTokens", 500);
-        requestBody.add("generationConfig", generationConfig);
-
-        HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(modelEndpoint + "?key=" + API_KEY))
-                .header("Content-Type", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(requestBody.toString()))
-                .build();
-
-        return handleResponse(HTTP.send(request, HttpResponse.BodyHandlers.ofString()));
+    public static boolean isEnabled() {
+        return Boolean.parseBoolean(ENV.get("WIRECAT_ENABLE_AI", "false"));
     }
 
-    private static String handleResponse(HttpResponse<String> response) throws Exception {
-        if (response.statusCode() == 200) {
-            JsonObject jsonResponse = gson.fromJson(response.body(), JsonObject.class);
-            return jsonResponse.getAsJsonArray("candidates")
-                    .get(0).getAsJsonObject()
-                    .getAsJsonObject("content")
-                    .getAsJsonArray("parts")
-                    .get(0).getAsJsonObject()
-                    .get("text").getAsString();
-        } else {
-            throw new RuntimeException("API Error: " + response.body());
+    public static String analyzePacket(String packetData) throws Exception {
+        if (!isEnabled()) throw new IllegalStateException("External analysis is disabled.");
+        String key = ENV.get("GEMINI_API_KEY");
+        String model = ENV.get("GEMINI_MODEL");
+        if (key == null || key.isBlank() || model == null || !model.matches("[A-Za-z0-9._-]+")) {
+            throw new IllegalStateException("Configure GEMINI_API_KEY and a valid GEMINI_MODEL.");
+        }
+        JsonObject body = new JsonObject();
+        body.add("contents", JSON.toJsonTree(new Object[]{
+                java.util.Map.of("parts", new Object[]{java.util.Map.of("text", packetData)})
+        }));
+        body.add("generationConfig", JSON.toJsonTree(java.util.Map.of("maxOutputTokens", 500)));
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create("https://generativelanguage.googleapis.com/v1beta/models/"
+                        + model + ":generateContent"))
+                .timeout(Duration.ofSeconds(30))
+                .header("Content-Type", "application/json")
+                .header("x-goog-api-key", key)
+                .POST(HttpRequest.BodyPublishers.ofString(body.toString()))
+                .build();
+        HttpResponse<String> response = HTTP.send(request, HttpResponse.BodyHandlers.ofString());
+        if (response.statusCode() != 200) {
+            // Provider bodies can contain submitted traffic. Do not echo them to logs/UI.
+            throw new IllegalStateException("Gemini request failed (HTTP " + response.statusCode() + ").");
+        }
+        try {
+            JsonObject result = JSON.fromJson(response.body(), JsonObject.class);
+            return result.getAsJsonArray("candidates").get(0).getAsJsonObject()
+                    .getAsJsonObject("content").getAsJsonArray("parts").get(0)
+                    .getAsJsonObject().get("text").getAsString();
+        } catch (RuntimeException malformed) {
+            throw new IllegalStateException("Gemini returned no readable analysis.");
         }
     }
 }

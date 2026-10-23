@@ -6,7 +6,7 @@ import org.pcap4j.packet.namednumber.DataLinkType;
 import java.io.File;
 import java.sql.Timestamp;
 import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.LinkedTransferQueue;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
@@ -16,8 +16,8 @@ public class CaptureService {
     private PcapHandle handle;
     private Thread captureThread;
     private final LinkedTransferQueue<PacketModel> queue = new LinkedTransferQueue<>();
-    private final CopyOnWriteArrayList<PacketModel> capturedPackets = new CopyOnWriteArrayList<>();
-    private final AIAnalysisService aiService = new AIAnalysisService();
+    private final ConcurrentLinkedQueue<PacketModel> capturedPackets = new ConcurrentLinkedQueue<>();
+    private final AtomicInteger nextPacketId = new AtomicInteger();
 
     private Consumer<String> statusConsumer;
     public void onStatus(Consumer<String> c) { statusConsumer = c; }
@@ -39,48 +39,37 @@ public class CaptureService {
                 .orElseThrow(() -> new IllegalArgumentException("Interface not found"));
 
             handle = device.openLive(65536, PcapNetworkInterface.PromiscuousMode.PROMISCUOUS, 50);
-            
+
             if (bpfFilter != null && !bpfFilter.isBlank()) {
                 handle.setFilter(bpfFilter, BpfProgram.BpfCompileMode.OPTIMIZE);
             }
 
+            final PcapHandle activeHandle = handle;
             captureThread = new Thread(() -> {
                 emitStatus("▶ Capturing on " + ifaceName);
                 AtomicInteger counter = new AtomicInteger();
 
                 PacketListener listener = rawPkt -> {
-                    int idx = counter.incrementAndGet();
-                    PacketModel pm = PacketModel.fromRaw(rawPkt, idx);
-                    
+                    int count = counter.incrementAndGet();
+                    PacketModel pm = PacketModel.fromRaw(rawPkt, nextPacketId.incrementAndGet());
+
                     // Store packet immediately
                     capturedPackets.add(pm);
                     queue.offer(pm);
                     if (packetListener != null) packetListener.accept(pm);
 
-                    // Initiate AI analysis
-                    aiService.analyzeAsync(pm, analyzedPm -> {
-                        // Fixed replacement logic
-                        for (int i = 0; i < capturedPackets.size(); i++) {
-                            if (capturedPackets.get(i).getId() == analyzedPm.getId()) {
-                                capturedPackets.set(i, analyzedPm);
-                                break;
-                            }
-                        }
-                        if (packetListener != null) packetListener.accept(analyzedPm);
-                    });
-
-                    if (limit > 0 && idx >= limit) {
-                        try { handle.breakLoop(); } 
+                    if (limit > 0 && count >= limit) {
+                        try { activeHandle.breakLoop(); }
                         catch (NotOpenException ignored) {}
                     }
                 };
 
                 try {
-                    handle.loop(-1, listener);
+                    activeHandle.loop(-1, listener);
                 } catch (Exception e) {
                     emitStatus("❌ Capture error: " + e.getMessage());
                 } finally {
-                    if (handle.isOpen()) handle.close();
+                    if (activeHandle.isOpen()) activeHandle.close();
                     emitStatus("■ Capture stopped");
                 }
             }, "WireCat-Capture-Thread");
@@ -99,7 +88,6 @@ public class CaptureService {
                 handle.breakLoop();
                 handle.close();
             }
-            aiService.shutdown();
         } catch (Exception e) {
             emitStatus("❌ Stop error: " + e.getMessage());
         }
@@ -111,12 +99,12 @@ public class CaptureService {
     public void save(File outFile) {
         try (PcapHandle dead = Pcaps.openDead(DataLinkType.EN10MB, 65536);
              PcapDumper dumper = dead.dumpOpen(outFile.getAbsolutePath())) {
-            
+
             for (PacketModel pm : capturedPackets) {
                 dumper.dump(pm.getRaw(), new Timestamp(pm.getTimestampMs()));
             }
             emitStatus("💾 Saved to " + outFile.getAbsolutePath());
-            
+
         } catch (Exception e) {
             emitStatus("❌ Save failed: " + e.getMessage());
         }

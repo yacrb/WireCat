@@ -81,3 +81,7 @@ run/
 
 *.pdf
 *.mdj
+
+.env
+.env.*
+!.env.example

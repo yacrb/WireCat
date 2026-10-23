@@ -4,7 +4,7 @@
     -fx-text-fill: #e0e0e0;
 }
 
-.header-label {
+.label.header-label {
     -fx-font-size: 26px;
     -fx-text-fill: #48fa92;
     -fx-font-weight: bold;
@@ -92,4 +92,10 @@
 .grid-pane {
     -fx-background-radius: 14;
     -fx-background-color: linear-gradient(to bottom, #232829 93%, #1e2226);
+}
+
+.combo-box:disabled,
+.combo-box:disabled .list-cell {
+    -fx-opacity: 0.85;
+    -fx-text-fill: #cbe9d4;
 }
